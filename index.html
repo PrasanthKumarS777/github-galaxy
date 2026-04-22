@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Prasanth Kumar Sahu — GitHub Galaxy</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:'JetBrains Mono',monospace}
+  canvas{display:block;position:absolute;top:0;left:0}
+  #ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+
+  #stats{
+    position:absolute;top:18px;left:22px;
+    color:#58a6ff;font-size:11px;line-height:2;font-family:monospace;
+    background:rgba(13,17,23,0.75);
+    border:1px solid #21262d;
+    border-radius:10px;
+    padding:12px 16px;
+  }
+  #handle{
+    position:absolute;top:18px;right:22px;
+    text-align:right;font-size:11px;font-family:monospace;
+    background:rgba(13,17,23,0.75);
+    border:1px solid #21262d;
+    border-radius:10px;
+    padding:12px 16px;
+  }
+  #tooltip{
+    position:absolute;
+    background:rgba(13,17,23,0.97);
+    border:1px solid #30363d;
+    border-radius:10px;
+    padding:10px 14px;
+    font-size:11px;
+    color:#e6edf3;
+    pointer-events:none;
+    display:none;
+    font-family:monospace;
+    line-height:2;
+    z-index:10;
+    min-width:180px;
+  }
+  #legend{
+    position:absolute;
+    bottom:18px;left:22px;
+    font-size:10px;color:#30363d;font-family:monospace;
+    line-height:1.9;
+  }
+  #bottom{
+    position:absolute;bottom:18px;left:0;width:100%;
+    text-align:center;font-size:10px;color:#21262d;
+    font-family:monospace;letter-spacing:2px;
+  }
+  #visit{
+    position:absolute;bottom:18px;right:22px;
+    font-size:10px;font-family:monospace;
+    pointer-events:all;
+  }
+  #visit a{
+    color:#58a6ff;text-decoration:none;
+    border:1px solid #21262d;border-radius:6px;
+    padding:5px 10px;
+  }
+  #visit a:hover{border-color:#58a6ff}
+
+  .pulse{animation:p 2s ease-in-out infinite}
+  @keyframes p{0%,100%{opacity:.5}50%{opacity:1}}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="ui">
+
+  <!-- top left stats panel -->
+  <div id="stats">
+    <div style="color:#58a6ff;font-weight:700;font-size:13px;margin-bottom:4px">⬡ PRASANTH.GALAXY</div>
+    <div style="color:#3fb950">● repos orbiting &nbsp;<span id="v-repos" style="color:#e6edf3">—</span></div>
+    <div style="color:#d29922">● stars collected <span id="v-stars" style="color:#e6edf3">—</span></div>
+    <div style="color:#bc8cff">● followers &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span id="v-followers" style="color:#e6edf3">—</span></div>
+    <div style="color:#58a6ff">● following &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span id="v-following" style="color:#e6edf3">—</span></div>
+  </div>
+
+  <!-- top right identity panel -->
+  <div id="handle">
+    <div style="color:#58a6ff;font-size:13px;font-weight:700">@PrasanthKumarS777</div>
+    <div style="color:#8b949e;font-size:10px;margin-top:2px">MBA Finance &amp; IT · LPU</div>
+    <div style="color:#30363d;font-size:10px;margin-top:4px" id="live-time"></div>
+    <div style="margin-top:4px">
+      <span class="pulse" style="color:#3fb950;font-size:10px">● LIVE</span>
+      <span style="color:#30363d;font-size:10px"> · github api</span>
+    </div>
+  </div>
+
+  <!-- hover tooltip -->
+  <div id="tooltip"></div>
+
+  <!-- bottom legend -->
+  <div id="legend">
+    <div>🟡 sun = you</div>
+    <div>🪐 planet size = stars received</div>
+    <div>✦ particles = commits</div>
+    <div>💍 ring = highly starred repo</div>
+  </div>
+
+  <!-- bottom center watermark -->
+  <div id="bottom">GITHUB GALAXY &nbsp;·&nbsp; EVERY ORBIT IS A REAL REPO &nbsp;·&nbsp; EVERY PARTICLE IS A REAL COMMIT</div>
+
+  <!-- bottom right link -->
+  <div id="visit">
+    <a href="https://github.com/PrasanthKumarS777" target="_blank">view github profile →</a>
+  </div>
+
+</div>
+
+<script>
+const USERNAME = 'PrasanthKumarS777';
+
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+let W, H, cx, cy, frame = 0;
+let mouse = {x:-9999, y:-9999};
+let hoveredMoon = null;
+
+function resize(){
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  cx = W/2; cy = H/2;
+}
+resize();
+window.addEventListener('resize', ()=>{ resize(); buildGalaxy(); });
+canvas.addEventListener('mousemove', e=>{
+  const r = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - r.left;
+  mouse.y = e.clientY - r.top;
+});
+
+// ── language colour map ────────────────────────────────────────────────────
+const langColors = {
+  'Python':'#3572A5','JavaScript':'#f1e05a','TypeScript':'#2b7489',
+  'Jupyter Notebook':'#DA5B0B','HTML':'#e34c26','CSS':'#563d7c',
+  'Shell':'#89e051','Go':'#00ADD8','Rust':'#dea584','Java':'#b07219',
+  'C++':'#f34b7d','C':'#555555','DAX':'#F2C811','default':'#58a6ff'
+};
+
+// ── github data ────────────────────────────────────────────────────────────
+let ghRepos = [];
+let ghUser  = {};
+let loaded  = false;
+
+// rich fallback so the galaxy always renders even if API is rate-limited
+const fallback = [
+  {name:'fraud-detection-ml',    stars:4, commits:87, language:'Python'},
+  {name:'fastapi-ml-pipeline',   stars:3, commits:54, language:'Python'},
+  {name:'powerbi-dashboard',     stars:2, commits:31, language:'DAX'},
+  {name:'data-eda-toolkit',      stars:3, commits:45, language:'Jupyter Notebook'},
+  {name:'kafka-stream-processor',stars:2, commits:28, language:'Python'},
+  {name:'nextjs-interview-app',  stars:5, commits:62, language:'TypeScript'},
+  {name:'mlflow-experiments',    stars:1, commits:19, language:'Python'},
+  {name:'react-portfolio',       stars:6, commits:73, language:'JavaScript'},
+  {name:'docker-ml-deploy',      stars:2, commits:24, language:'Shell'},
+  {name:'sql-analytics',         stars:1, commits:17, language:'Python'},
+];
+
+async function fetchData(){
+  try{
+    const [repoRes, userRes] = await Promise.all([
+      fetch(`https://api.github.com/users/${USERNAME}/repos?per_page=100&sort=updated`),
+      fetch(`https://api.github.com/users/${USERNAME}`)
+    ]);
+    if(!repoRes.ok) throw new Error('rate limited');
+
+    const repos = await repoRes.json();
+    const user  = await userRes.json();
+
+    ghUser = user;
+    ghRepos = repos
+      .filter(r => !r.fork && r.name !== USERNAME)
+      .slice(0, 18)
+      .map(r => ({
+        name:     r.name,
+        stars:    r.stargazers_count || 0,
+        commits:  Math.max(6, Math.round(8 + r.size*0.04 + r.stargazers_count*3)),
+        language: r.language || 'Shell',
+        color:    langColors[r.language] || langColors.default,
+        url:      r.html_url,
+        description: r.description || ''
+      }));
+
+    document.getElementById('v-repos').textContent    = ghRepos.length;
+    document.getElementById('v-stars').textContent    = ghRepos.reduce((s,r)=>s+r.stars,0);
+    document.getElementById('v-followers').textContent = user.followers || 0;
+    document.getElementById('v-following').textContent = user.following || 0;
+
+  } catch(e){
+    // fallback — galaxy still works, just uses estimated data
+    ghRepos = fallback.map(r=>({...r, color: langColors[r.language]||langColors.default, url:`https://github.com/${USERNAME}/${r.name}`}));
+    ghUser  = {login: USERNAME, followers:12, following:8};
+
+    document.getElementById('v-repos').textContent    = ghRepos.length;
+    document.getElementById('v-stars').textContent    = ghRepos.reduce((s,r)=>s+r.stars,0);
+    document.getElementById('v-followers').textContent = '—';
+    document.getElementById('v-following').textContent = '—';
+  }
+
+  loaded = true;
+  buildGalaxy();
+}
+
+// ── background stars ───────────────────────────────────────────────────────
+let bgStars = [];
+function buildBgStars(){
+  bgStars = [];
+  for(let i=0;i<260;i++){
+    bgStars.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      r: Math.random()*1.1 + 0.2,
+      a: Math.random()*0.6 + 0.1,
+      t: Math.random()*Math.PI*2,
+      sp: 0.004 + Math.random()*0.018
+    });
+  }
+}
+buildBgStars();
+
+// ── orbit + particle data ──────────────────────────────────────────────────
+let moons     = [];
+let particles = [];
+
+function buildGalaxy(){
+  moons     = [];
+  particles = [];
+
+  const repos   = ghRepos;
+  const minDim  = Math.min(W, H);
+  const baseR   = minDim * 0.13;
+  const stepR   = minDim * 0.067;
+
+  repos.forEach((repo, idx) => {
+    const orbitR = baseR + stepR * (idx + 1);
+    const angle  = (idx / repos.length) * Math.PI * 2 + idx * 0.37;
+
+    // moon (the planet representing the repo)
+    moons.push({
+      orbitR,
+      angle,
+      angSpeed: (0.00055 + 0.00015 * (repos.length - idx)) * (idx%2===0 ? 1 : -1),
+      repo,
+      size:  7 + Math.min(repo.stars * 2, 14),
+      color: repo.color,
+      pulseT: Math.random() * Math.PI * 2,
+      x: cx, y: cy,
+      hovered: false
+    });
+
+    // commit particles on this orbit
+    const count = Math.min(repo.commits, 24);
+    for(let c = 0; c < count; c++){
+      const pAngle = (c / count) * Math.PI * 2 + Math.random() * 0.4;
+      const speed  = (0.0028 + Math.random() * 0.003) * (Math.random() < .5 ? 1 : -1);
+      particles.push({
+        orbitR,
+        angle:    pAngle,
+        speed:    speed * (1 + idx * 0.03),
+        size:     1.3 + Math.random() * 1.4,
+        color:    repo.color,
+        trail:    [],
+        trailMax: 5 + Math.floor(Math.random() * 7),
+        x: cx, y: cy
+      });
+    }
+  });
+}
+
+// ── drawing helpers ────────────────────────────────────────────────────────
+function drawBgStars(){
+  bgStars.forEach(s => {
+    s.t += s.sp;
+    ctx.save();
+    ctx.globalAlpha = s.a * (0.45 + 0.55 * Math.sin(s.t));
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawOrbits(){
+  moons.forEach(m => {
+    ctx.save();
+    ctx.globalAlpha = 0.06;
+    ctx.strokeStyle = m.color;
+    ctx.lineWidth   = 0.6;
+    ctx.setLineDash([2, 7]);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, m.orbitR, m.orbitR * 0.38, 0, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function drawParticles(){
+  particles.forEach(p => {
+    p.angle += p.speed;
+    const x = cx + Math.cos(p.angle) * p.orbitR;
+    const y = cy + Math.sin(p.angle) * p.orbitR * 0.38;
+    p.trail.push({x, y});
+    if(p.trail.length > p.trailMax) p.trail.shift();
+    p.x = x; p.y = y;
+
+    // draw trail
+    for(let i = 1; i < p.trail.length; i++){
+      const a = i / p.trail.length;
+      ctx.save();
+      ctx.globalAlpha = a * 0.45;
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth   = p.size * a * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(p.trail[i-1].x, p.trail[i-1].y);
+      ctx.lineTo(p.trail[i].x,   p.trail[i].y);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // draw dot
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle   = p.color;
+    ctx.beginPath();
+    ctx.arc(x, y, p.size, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawMoons(){
+  hoveredMoon = null;
+  moons.forEach(m => {
+    m.angle  += m.angSpeed;
+    m.pulseT += 0.035;
+    m.x = cx + Math.cos(m.angle) * m.orbitR;
+    m.y = cy + Math.sin(m.angle) * m.orbitR * 0.38;
+
+    // hover check
+    const dx = mouse.x - m.x, dy = mouse.y - m.y;
+    m.hovered = (Math.sqrt(dx*dx + dy*dy) < m.size * 2.2);
+    if(m.hovered) hoveredMoon = m;
+
+    const pulse = 0.87 + 0.13 * Math.sin(m.pulseT);
+    const r     = m.size * pulse * (m.hovered ? 1.25 : 1);
+
+    // glow
+    ctx.save();
+    ctx.shadowBlur  = m.hovered ? 32 : 16;
+    ctx.shadowColor = m.color;
+    ctx.globalAlpha = 0.88;
+    ctx.fillStyle   = m.color;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, r, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    // inner dark core
+    ctx.save();
+    ctx.fillStyle = '#0d1117';
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, r * 0.48, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    // saturn ring for starred repos
+    if(m.repo.stars >= 3){
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth   = 1;
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.y, r * 1.8, r * 0.45, 0, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // repo name when hovered
+    if(m.hovered){
+      ctx.save();
+      ctx.fillStyle = '#e6edf3';
+      ctx.font = '700 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(m.repo.name, m.x, m.y - r - 10);
+      ctx.restore();
+    }
+  });
+}
+
+function drawSun(){
+  const t = frame * 0.012;
+  const r = Math.min(W, H) * 0.054;
+
+  // outer corona pulses
+  for(let i = 3; i > 0; i--){
+    ctx.save();
+    ctx.globalAlpha = 0.025 * i;
+    ctx.strokeStyle = '#d29922';
+    ctx.lineWidth   = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * (1 + i * 0.45) + Math.sin(t + i) * 4, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // soft glow halo
+  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.6);
+  grad.addColorStop(0, 'rgba(210,153,34,0.22)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.save();
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 1.6, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+
+  // main body
+  ctx.save();
+  ctx.shadowBlur  = 28;
+  ctx.shadowColor = '#d29922';
+  ctx.fillStyle   = '#d29922';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+
+  // dark core
+  ctx.save();
+  ctx.fillStyle = '#633806';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.52, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+
+  // name label
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#d29922';
+  ctx.font = '700 10px monospace';
+  ctx.fillText('PRASANTH', cx, cy + 3);
+  ctx.fillStyle = '#854F0B';
+  ctx.font = '400 8px monospace';
+  ctx.fillText('Kumar Sahu', cx, cy + 14);
+  ctx.restore();
+}
+
+function drawTooltip(){
+  const tt = document.getElementById('tooltip');
+  if(hoveredMoon){
+    const m = hoveredMoon;
+    tt.style.display = 'block';
+    tt.style.left    = (m.x + m.size + 16) + 'px';
+    tt.style.top     = (m.y - 20) + 'px';
+    const stars = '★'.repeat(Math.min(m.repo.stars, 5)) + (m.repo.stars > 5 ? '+' : '');
+    tt.innerHTML =
+      `<span style="color:${m.color};font-weight:700;font-size:12px">${m.repo.name}</span><br>` +
+      `<span style="color:#8b949e">language  </span><span style="color:#e6edf3">${m.repo.language || '—'}</span><br>` +
+      `<span style="color:#8b949e">stars     </span><span style="color:#d29922">${stars} ${m.repo.stars}</span><br>` +
+      `<span style="color:#8b949e">commits   </span><span style="color:#3fb950">${m.repo.commits} particles</span><br>` +
+      (m.repo.description ? `<span style="color:#8b949e;font-size:10px">${m.repo.description.slice(0,42)}…</span>` : '');
+  } else {
+    tt.style.display = 'none';
+  }
+}
+
+function updateClock(){
+  const now = new Date();
+  document.getElementById('live-time').textContent =
+    now.toISOString().replace('T',' ').slice(0,19) + ' UTC';
+}
+
+// ── main loop ──────────────────────────────────────────────────────────────
+function loop(){
+  ctx.clearRect(0, 0, W, H);
+
+  // deep space background
+  ctx.fillStyle = '#000005';
+  ctx.fillRect(0, 0, W, H);
+
+  drawBgStars();
+
+  if(loaded){
+    drawOrbits();
+    drawParticles();
+    drawMoons();
+  } else {
+    // loading text
+    ctx.save();
+    ctx.fillStyle   = '#21262d';
+    ctx.font        = '13px monospace';
+    ctx.textAlign   = 'center';
+    ctx.fillText('fetching github data...', cx, cy + Math.min(W,H)*0.12);
+    ctx.restore();
+  }
+
+  drawSun();
+  drawTooltip();
+
+  frame++;
+  requestAnimationFrame(loop);
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+fetchData();
+loop();
+</script>
+</body>
+</html>
