@@ -3,514 +3,600 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Prasanth Kumar Sahu — GitHub Galaxy</title>
+<title>Prasanth's GitHub City</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:'JetBrains Mono',monospace}
-  canvas{display:block;position:absolute;top:0;left:0}
-  #ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'JetBrains Mono',monospace}
+canvas{display:block;position:absolute;top:0;left:0}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
 
-  #stats{
-    position:absolute;top:18px;left:22px;
-    color:#58a6ff;font-size:11px;line-height:2;font-family:monospace;
-    background:rgba(13,17,23,0.75);
-    border:1px solid #21262d;
-    border-radius:10px;
-    padding:12px 16px;
-  }
-  #handle{
-    position:absolute;top:18px;right:22px;
-    text-align:right;font-size:11px;font-family:monospace;
-    background:rgba(13,17,23,0.75);
-    border:1px solid #21262d;
-    border-radius:10px;
-    padding:12px 16px;
-  }
-  #tooltip{
-    position:absolute;
-    background:rgba(13,17,23,0.97);
-    border:1px solid #30363d;
-    border-radius:10px;
-    padding:10px 14px;
-    font-size:11px;
-    color:#e6edf3;
-    pointer-events:none;
-    display:none;
-    font-family:monospace;
-    line-height:2;
-    z-index:10;
-    min-width:180px;
-  }
-  #legend{
-    position:absolute;
-    bottom:18px;left:22px;
-    font-size:10px;color:#30363d;font-family:monospace;
-    line-height:1.9;
-  }
-  #bottom{
-    position:absolute;bottom:18px;left:0;width:100%;
-    text-align:center;font-size:10px;color:#21262d;
-    font-family:monospace;letter-spacing:2px;
-  }
-  #visit{
-    position:absolute;bottom:18px;right:22px;
-    font-size:10px;font-family:monospace;
-    pointer-events:all;
-  }
-  #visit a{
-    color:#58a6ff;text-decoration:none;
-    border:1px solid #21262d;border-radius:6px;
-    padding:5px 10px;
-  }
-  #visit a:hover{border-color:#58a6ff}
+#hud-tl{position:absolute;top:16px;left:18px;font-size:10px;line-height:2;
+  background:rgba(0,0,0,0.55);border:1px solid rgba(255,255,255,0.07);
+  border-radius:10px;padding:10px 14px;pointer-events:none}
+#hud-tr{position:absolute;top:16px;right:18px;text-align:right;font-size:10px;line-height:2;
+  background:rgba(0,0,0,0.55);border:1px solid rgba(255,255,255,0.07);
+  border-radius:10px;padding:10px 14px}
+#hud-bl{position:absolute;bottom:52px;left:18px;font-size:10px;line-height:2;
+  background:rgba(0,0,0,0.55);border:1px solid rgba(255,255,255,0.07);
+  border-radius:10px;padding:10px 14px;max-width:340px}
+#ticker{position:absolute;bottom:0;left:0;width:100%;height:36px;
+  background:rgba(0,0,0,0.75);border-top:1px solid rgba(255,255,255,0.07);
+  display:flex;align-items:center;overflow:hidden;font-size:11px;gap:0}
+#ticker-inner{white-space:nowrap;animation:scroll-left 38s linear infinite;padding-left:100%}
+@keyframes scroll-left{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 
-  .pulse{animation:p 2s ease-in-out infinite}
-  @keyframes p{0%,100%{opacity:.5}50%{opacity:1}}
+#tooltip{position:absolute;display:none;background:rgba(0,0,0,0.92);
+  border:1px solid rgba(255,255,255,0.12);border-radius:8px;
+  padding:10px 14px;font-size:10px;line-height:1.9;color:#e6edf3;
+  pointer-events:none;z-index:10;min-width:180px}
+
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:#3fb950;animation:lp 1.3s ease-in-out infinite;vertical-align:middle;margin-right:5px}
+@keyframes lp{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.2;transform:scale(1.8)}}
 </style>
 </head>
 <body>
-
-<canvas id="c"></canvas>
+<canvas id="bg"></canvas>
+<canvas id="city"></canvas>
+<canvas id="fx"></canvas>
 
 <div id="ui">
-
-  <!-- top left stats panel -->
-  <div id="stats">
-    <div style="color:#58a6ff;font-weight:700;font-size:13px;margin-bottom:4px">⬡ PRASANTH.GALAXY</div>
-    <div style="color:#3fb950">● repos orbiting &nbsp;<span id="v-repos" style="color:#e6edf3">—</span></div>
-    <div style="color:#d29922">● stars collected <span id="v-stars" style="color:#e6edf3">—</span></div>
-    <div style="color:#bc8cff">● followers &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span id="v-followers" style="color:#e6edf3">—</span></div>
-    <div style="color:#58a6ff">● following &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span id="v-following" style="color:#e6edf3">—</span></div>
+  <div id="hud-tl">
+    <div style="color:#58a6ff;font-weight:700;font-size:12px;margin-bottom:2px">⬡ PRASANTH'S GITHUB CITY</div>
+    <div><span class="live-dot"></span><span style="color:#3fb950" id="weather-label">loading...</span></div>
+    <div style="color:#8b949e">repos built &nbsp;<span style="color:#e6edf3" id="v-repos">—</span></div>
+    <div style="color:#8b949e">total stars &nbsp;<span style="color:#d29922" id="v-stars">—</span></div>
+    <div style="color:#8b949e">last push &nbsp;&nbsp;<span style="color:#e6edf3" id="v-last">—</span></div>
   </div>
 
-  <!-- top right identity panel -->
-  <div id="handle">
-    <div style="color:#58a6ff;font-size:13px;font-weight:700">@PrasanthKumarS777</div>
-    <div style="color:#8b949e;font-size:10px;margin-top:2px">MBA Finance &amp; IT · LPU</div>
-    <div style="color:#30363d;font-size:10px;margin-top:4px" id="live-time"></div>
-    <div style="margin-top:4px">
-      <span class="pulse" style="color:#3fb950;font-size:10px">● LIVE</span>
-      <span style="color:#30363d;font-size:10px"> · github api</span>
-    </div>
+  <div id="hud-tr">
+    <div style="color:#58a6ff;font-weight:700;font-size:12px">@PrasanthKumarS777</div>
+    <div style="color:#8b949e" id="city-time">—</div>
+    <div style="color:#8b949e">MBA Finance &amp; IT · LPU</div>
+    <div style="color:#8b949e">Data Scientist</div>
   </div>
 
-  <!-- hover tooltip -->
+  <div id="hud-bl">
+    <div style="color:#d29922;font-size:9px;letter-spacing:2px;margin-bottom:3px">LATEST COMMIT</div>
+    <div style="color:#e6edf3" id="last-msg">fetching your city...</div>
+    <div style="color:#8b949e;font-size:9px;margin-top:2px" id="last-repo">—</div>
+  </div>
+
+  <div id="ticker">
+    <div id="ticker-inner" style="color:#30363d">loading activity feed...</div>
+  </div>
+
   <div id="tooltip"></div>
-
-  <!-- bottom legend -->
-  <div id="legend">
-    <div>🟡 sun = you</div>
-    <div>🪐 planet size = stars received</div>
-    <div>✦ particles = commits</div>
-    <div>💍 ring = highly starred repo</div>
-  </div>
-
-  <!-- bottom center watermark -->
-  <div id="bottom">GITHUB GALAXY &nbsp;·&nbsp; EVERY ORBIT IS A REAL REPO &nbsp;·&nbsp; EVERY PARTICLE IS A REAL COMMIT</div>
-
-  <!-- bottom right link -->
-  <div id="visit">
-    <a href="https://github.com/PrasanthKumarS777" target="_blank">view github profile →</a>
-  </div>
-
 </div>
 
 <script>
 const USERNAME = 'PrasanthKumarS777';
+const API = 'https://api.github.com';
 
-const canvas = document.getElementById('c');
-const ctx    = canvas.getContext('2d');
-let W, H, cx, cy, frame = 0;
-let mouse = {x:-9999, y:-9999};
-let hoveredMoon = null;
+// ── canvas setup ─────────────────────────────────────────────────────────────
+const bgC  = document.getElementById('bg');
+const cityC = document.getElementById('city');
+const fxC  = document.getElementById('fx');
+const bgCtx  = bgC.getContext('2d');
+const cityCtx = cityC.getContext('2d');
+const fxCtx  = fxC.getContext('2d');
+let W, H;
 
 function resize(){
-  W = canvas.width  = window.innerWidth;
-  H = canvas.height = window.innerHeight;
-  cx = W/2; cy = H/2;
+  W = window.innerWidth; H = window.innerHeight;
+  [bgC,cityC,fxC].forEach(c=>{c.width=W;c.height=H;});
+  if(cityBuilt) drawCity();
 }
-resize();
-window.addEventListener('resize', ()=>{ resize(); buildGalaxy(); });
-canvas.addEventListener('mousemove', e=>{
-  const r = canvas.getBoundingClientRect();
-  mouse.x = e.clientX - r.left;
-  mouse.y = e.clientY - r.top;
-});
+window.addEventListener('resize', resize);
 
-// ── language colour map ────────────────────────────────────────────────────
-const langColors = {
-  'Python':'#3572A5','JavaScript':'#f1e05a','TypeScript':'#2b7489',
-  'Jupyter Notebook':'#DA5B0B','HTML':'#e34c26','CSS':'#563d7c',
-  'Shell':'#89e051','Go':'#00ADD8','Rust':'#dea584','Java':'#b07219',
-  'C++':'#f34b7d','C':'#555555','DAX':'#F2C811','default':'#58a6ff'
+// ── state ─────────────────────────────────────────────────────────────────────
+let repos=[], events=[], user={};
+let buildings=[];
+let cityBuilt=false;
+let weatherState='clear'; // clear | rain | storm
+let trainX = -300;
+let trainMsg = '';
+let raindrops=[];
+let stars_bg=[];
+let clouds=[];
+let frame=0;
+let mouse={x:-999,y:-999};
+
+// language → building accent colour
+const LC={
+  Python:'#3572A5',JavaScript:'#f1e05a',TypeScript:'#2b7489',
+  'Jupyter Notebook':'#e3832a',HTML:'#e34c26',CSS:'#563d7c',
+  Shell:'#89e051',Go:'#00ADD8',Rust:'#dea584',Java:'#b07219',
+  'C++':'#f34b7d',C:'#aaaaaa',R:'#198CE7',DAX:'#F2C811',
+  _:'#58a6ff'
 };
+const lc = l => LC[l]||LC._;
 
-// ── github data ────────────────────────────────────────────────────────────
-let ghRepos = [];
-let ghUser  = {};
-let loaded  = false;
-
-// rich fallback so the galaxy always renders even if API is rate-limited
-const fallback = [
-  {name:'fraud-detection-ml',    stars:4, commits:87, language:'Python'},
-  {name:'fastapi-ml-pipeline',   stars:3, commits:54, language:'Python'},
-  {name:'powerbi-dashboard',     stars:2, commits:31, language:'DAX'},
-  {name:'data-eda-toolkit',      stars:3, commits:45, language:'Jupyter Notebook'},
-  {name:'kafka-stream-processor',stars:2, commits:28, language:'Python'},
-  {name:'nextjs-interview-app',  stars:5, commits:62, language:'TypeScript'},
-  {name:'mlflow-experiments',    stars:1, commits:19, language:'Python'},
-  {name:'react-portfolio',       stars:6, commits:73, language:'JavaScript'},
-  {name:'docker-ml-deploy',      stars:2, commits:24, language:'Shell'},
-  {name:'sql-analytics',         stars:1, commits:17, language:'Python'},
-];
-
+// ── fetch github ──────────────────────────────────────────────────────────────
 async function fetchData(){
   try{
-    const [repoRes, userRes] = await Promise.all([
-      fetch(`https://api.github.com/users/${USERNAME}/repos?per_page=100&sort=updated`),
-      fetch(`https://api.github.com/users/${USERNAME}`)
+    const [rr,er,ur] = await Promise.all([
+      fetch(`${API}/users/${USERNAME}/repos?per_page=100&sort=pushed`),
+      fetch(`${API}/users/${USERNAME}/events?per_page=100`),
+      fetch(`${API}/users/${USERNAME}`)
     ]);
-    if(!repoRes.ok) throw new Error('rate limited');
-
-    const repos = await repoRes.json();
-    const user  = await userRes.json();
-
-    ghUser = user;
-    ghRepos = repos
-      .filter(r => !r.fork && r.name !== USERNAME)
-      .slice(0, 18)
-      .map(r => ({
-        name:     r.name,
-        stars:    r.stargazers_count || 0,
-        commits:  Math.max(6, Math.round(8 + r.size*0.04 + r.stargazers_count*3)),
-        language: r.language || 'Shell',
-        color:    langColors[r.language] || langColors.default,
-        url:      r.html_url,
-        description: r.description || ''
-      }));
-
-    document.getElementById('v-repos').textContent    = ghRepos.length;
-    document.getElementById('v-stars').textContent    = ghRepos.reduce((s,r)=>s+r.stars,0);
-    document.getElementById('v-followers').textContent = user.followers || 0;
-    document.getElementById('v-following').textContent = user.following || 0;
-
+    repos  = rr.ok ? (await rr.json()).filter(r=>!r.fork) : fallbackRepos();
+    events = er.ok ? await er.json() : [];
+    user   = ur.ok ? await ur.json() : {};
   } catch(e){
-    // fallback — galaxy still works, just uses estimated data
-    ghRepos = fallback.map(r=>({...r, color: langColors[r.language]||langColors.default, url:`https://github.com/${USERNAME}/${r.name}`}));
-    ghUser  = {login: USERNAME, followers:12, following:8};
-
-    document.getElementById('v-repos').textContent    = ghRepos.length;
-    document.getElementById('v-stars').textContent    = ghRepos.reduce((s,r)=>s+r.stars,0);
-    document.getElementById('v-followers').textContent = '—';
-    document.getElementById('v-following').textContent = '—';
+    repos  = fallbackRepos();
+    events = [];
   }
-
-  loaded = true;
-  buildGalaxy();
+  if(!Array.isArray(repos)) repos = fallbackRepos();
+  if(!Array.isArray(events)) events = [];
+  processData();
 }
 
-// ── background stars ───────────────────────────────────────────────────────
-let bgStars = [];
+function fallbackRepos(){
+  return [
+    {name:'fraud-detection-ml',stargazers_count:4,size:420,language:'Python',pushed_at:new Date(Date.now()-3600000).toISOString()},
+    {name:'fastapi-pipeline',stargazers_count:3,size:210,language:'Python',pushed_at:new Date(Date.now()-7200000).toISOString()},
+    {name:'powerbi-dashboard',stargazers_count:2,size:95,language:'DAX',pushed_at:new Date(Date.now()-86400000).toISOString()},
+    {name:'data-eda-toolkit',stargazers_count:3,size:180,language:'Jupyter Notebook',pushed_at:new Date(Date.now()-172800000).toISOString()},
+    {name:'nextjs-interview-app',stargazers_count:5,size:310,language:'TypeScript',pushed_at:new Date(Date.now()-43200000).toISOString()},
+    {name:'kafka-stream',stargazers_count:2,size:140,language:'Python',pushed_at:new Date(Date.now()-259200000).toISOString()},
+    {name:'mlflow-experiments',stargazers_count:1,size:88,language:'Python',pushed_at:new Date(Date.now()-345600000).toISOString()},
+    {name:'react-portfolio',stargazers_count:6,size:260,language:'JavaScript',pushed_at:new Date(Date.now()-21600000).toISOString()},
+    {name:'docker-deploy',stargazers_count:2,size:72,language:'Shell',pushed_at:new Date(Date.now()-432000000).toISOString()},
+    {name:'sql-analytics',stargazers_count:1,size:55,language:'Python',pushed_at:new Date(Date.now()-518400000).toISOString()},
+  ];
+}
+
+function processData(){
+  // weather based on last push time
+  const pushEvents = events.filter(e=>e.type==='PushEvent');
+  const lastPush   = pushEvents[0];
+  const hoursSince = lastPush
+    ? (Date.now()-new Date(lastPush.created_at))/3600000
+    : 999;
+
+  if(hoursSince < 6)       weatherState = 'sunny';
+  else if(hoursSince < 24) weatherState = 'cloudy';
+  else if(hoursSince < 72) weatherState = 'rain';
+  else                     weatherState = 'storm';
+
+  // latest commit message for train
+  if(lastPush){
+    const c = lastPush.payload?.commits||[];
+    trainMsg = c.length ? c[c.length-1].message.split('\n')[0] : 'pushed to '+lastPush.repo?.name;
+    const r = (lastPush.repo?.name||'').replace(USERNAME+'/','');
+    document.getElementById('last-msg').textContent = '"'+trainMsg.slice(0,60)+'"';
+    document.getElementById('last-repo').textContent = '→ '+r+' · '+timeAgo(lastPush.created_at);
+  }
+
+  // HUD
+  const stars = repos.reduce((s,r)=>s+r.stargazers_count,0);
+  document.getElementById('v-repos').textContent = repos.length;
+  document.getElementById('v-stars').textContent = stars;
+  document.getElementById('v-last').textContent  = lastPush ? timeAgo(lastPush.created_at) : '—';
+
+  const wLabels={sunny:'☀ you pushed today — city is alive',cloudy:'⛅ pushed recently — city hums',rain:'🌧 no push in 24h — city sleeps',storm:'⛈ no push in 3 days — city dims'};
+  document.getElementById('weather-label').textContent = wLabels[weatherState];
+
+  // ticker from events
+  buildTicker(events.slice(0,20), pushEvents);
+
+  // build buildings from repos
+  buildBuildings();
+  buildBgStars();
+  buildClouds();
+  cityBuilt = true;
+  resize();
+}
+
+function timeAgo(ts){
+  const s=Math.floor((Date.now()-new Date(ts))/1000);
+  if(s<60)return s+'s ago';if(s<3600)return Math.floor(s/60)+'m ago';
+  if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';
+}
+
+function buildTicker(evs, pushEvs){
+  const parts = [];
+  evs.forEach(e=>{
+    const repo=(e.repo?.name||'').replace(USERNAME+'/','');
+    if(e.type==='PushEvent'){
+      const c=e.payload?.commits||[];
+      const msg=c.length?c[c.length-1].message.split('\n')[0].slice(0,50):'pushed';
+      parts.push(`📤 pushed → ${repo}: "${msg}" · ${timeAgo(e.created_at)}`);
+    } else if(e.type==='CreateEvent'){
+      parts.push(`🌱 created ${e.payload?.ref_type||''} ${e.payload?.ref||repo} · ${timeAgo(e.created_at)}`);
+    } else if(e.type==='WatchEvent'){
+      parts.push(`⭐ starred ${repo} · ${timeAgo(e.created_at)}`);
+    } else if(e.type==='ForkEvent'){
+      parts.push(`🍴 forked ${repo} · ${timeAgo(e.created_at)}`);
+    }
+  });
+  const text = parts.join('   ·   ');
+  // double it for seamless loop
+  document.getElementById('ticker-inner').textContent = text+'     '+text;
+}
+
+// ── buildings ─────────────────────────────────────────────────────────────────
+function buildBuildings(){
+  buildings = [];
+  const sorted = [...repos].sort((a,b)=>(b.size||0)-(a.size||0)).slice(0,18);
+  const count  = sorted.length;
+  // spread across bottom, centered
+  const totalW = Math.min(W-80, count*68);
+  const startX = (W - totalW)/2;
+  const spacing= totalW/(count);
+
+  sorted.forEach((repo,i)=>{
+    const age   = (Date.now()-new Date(repo.pushed_at))/3600000; // hours since last push
+    const active= age < 24;
+    const recent= age < 6;
+
+    const baseH = 60 + Math.min((repo.size||10)*0.28, 220);
+    const bW    = Math.max(32, 28 + repo.stargazers_count*5);
+    const x     = startX + i*spacing + spacing/2 - bW/2;
+    const y     = H - 36 - baseH; // sit on ground above ticker
+
+    // windows grid
+    const wCols = Math.max(2, Math.floor(bW/14));
+    const wRows = Math.max(2, Math.floor(baseH/16));
+    const windows = [];
+    for(let r=0;r<wRows;r++){
+      for(let c=0;c<wCols;c++){
+        // lit based on activity — recent = more lit
+        const litChance = recent ? 0.85 : active ? 0.5 : 0.15;
+        windows.push({
+          r, c,
+          lit: Math.random() < litChance,
+          flickerRate: 0.002 + Math.random()*0.008,
+          flickerT: Math.random()*Math.PI*2
+        });
+      }
+    }
+
+    buildings.push({repo, x, y, w:bW, h:baseH, color:lc(repo.language),
+      windows, wCols, wRows, active, recent, age,
+      antennaH: repo.stargazers_count > 2 ? 18+repo.stargazers_count*3 : 0,
+      pulse: 0, pulseT: Math.random()*Math.PI*2
+    });
+  });
+}
+
+// ── background stars ──────────────────────────────────────────────────────────
 function buildBgStars(){
-  bgStars = [];
-  for(let i=0;i<260;i++){
-    bgStars.push({
-      x: Math.random()*W,
-      y: Math.random()*H,
-      r: Math.random()*1.1 + 0.2,
-      a: Math.random()*0.6 + 0.1,
-      t: Math.random()*Math.PI*2,
-      sp: 0.004 + Math.random()*0.018
+  stars_bg=[];
+  const count = weatherState==='sunny'?60:weatherState==='cloudy'?120:200;
+  for(let i=0;i<count;i++){
+    stars_bg.push({x:Math.random()*W,y:Math.random()*(H*0.65),
+      r:Math.random()*1.1+0.2,a:Math.random()*0.7+0.1,
+      t:Math.random()*Math.PI*2,sp:0.005+Math.random()*0.015});
+  }
+}
+
+function buildClouds(){
+  clouds=[];
+  const n = weatherState==='rain'?7:weatherState==='storm'?5:3;
+  for(let i=0;i<n;i++){
+    clouds.push({
+      x:Math.random()*W, y:60+Math.random()*(H*0.3),
+      w:120+Math.random()*180, h:40+Math.random()*50,
+      speed:0.12+Math.random()*0.25,
+      alpha:weatherState==='storm'?0.7:0.18+Math.random()*0.2
     });
   }
 }
-buildBgStars();
 
-// ── orbit + particle data ──────────────────────────────────────────────────
-let moons     = [];
-let particles = [];
+// ── sky colour based on weather + time ───────────────────────────────────────
+function getSkyColors(){
+  const h = new Date().getHours();
+  // night: 0-5, dawn: 5-7, day: 7-18, dusk: 18-20, night: 20-24
+  const isNight = h<5||h>=20;
+  const isDawn  = h>=5&&h<7;
+  const isDusk  = h>=18&&h<20;
 
-function buildGalaxy(){
-  moons     = [];
-  particles = [];
+  if(weatherState==='storm') return {top:'#0a0a12',bot:'#1a1a2e'};
+  if(weatherState==='rain')  return {top:'#0d1117',bot:'#1c2128'};
+  if(isNight)  return {top:'#020408',bot:'#0d1117'};
+  if(isDawn)   return {top:'#1a0a2e',bot:'#3d1a4a'};
+  if(isDusk)   return {top:'#1a0d2e',bot:'#4a1a1a'};
+  return {top:'#060c1a',bot:'#0d1b30'};
+}
 
-  const repos   = ghRepos;
-  const minDim  = Math.min(W, H);
-  const baseR   = minDim * 0.13;
-  const stepR   = minDim * 0.067;
-
-  repos.forEach((repo, idx) => {
-    const orbitR = baseR + stepR * (idx + 1);
-    const angle  = (idx / repos.length) * Math.PI * 2 + idx * 0.37;
-
-    // moon (the planet representing the repo)
-    moons.push({
-      orbitR,
-      angle,
-      angSpeed: (0.00055 + 0.00015 * (repos.length - idx)) * (idx%2===0 ? 1 : -1),
-      repo,
-      size:  7 + Math.min(repo.stars * 2, 14),
-      color: repo.color,
-      pulseT: Math.random() * Math.PI * 2,
-      x: cx, y: cy,
-      hovered: false
+// ── rain ─────────────────────────────────────────────────────────────────────
+function spawnRain(){
+  const intensity = weatherState==='storm'?4:2;
+  for(let i=0;i<intensity;i++){
+    raindrops.push({
+      x:Math.random()*W, y:-10,
+      speed:6+Math.random()*5,
+      len:8+Math.random()*12,
+      alpha:0.15+Math.random()*0.25
     });
-
-    // commit particles on this orbit
-    const count = Math.min(repo.commits, 24);
-    for(let c = 0; c < count; c++){
-      const pAngle = (c / count) * Math.PI * 2 + Math.random() * 0.4;
-      const speed  = (0.0028 + Math.random() * 0.003) * (Math.random() < .5 ? 1 : -1);
-      particles.push({
-        orbitR,
-        angle:    pAngle,
-        speed:    speed * (1 + idx * 0.03),
-        size:     1.3 + Math.random() * 1.4,
-        color:    repo.color,
-        trail:    [],
-        trailMax: 5 + Math.floor(Math.random() * 7),
-        x: cx, y: cy
-      });
-    }
-  });
-}
-
-// ── drawing helpers ────────────────────────────────────────────────────────
-function drawBgStars(){
-  bgStars.forEach(s => {
-    s.t += s.sp;
-    ctx.save();
-    ctx.globalAlpha = s.a * (0.45 + 0.55 * Math.sin(s.t));
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
-    ctx.fill();
-    ctx.restore();
-  });
-}
-
-function drawOrbits(){
-  moons.forEach(m => {
-    ctx.save();
-    ctx.globalAlpha = 0.06;
-    ctx.strokeStyle = m.color;
-    ctx.lineWidth   = 0.6;
-    ctx.setLineDash([2, 7]);
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, m.orbitR, m.orbitR * 0.38, 0, 0, Math.PI*2);
-    ctx.stroke();
-    ctx.restore();
-  });
-}
-
-function drawParticles(){
-  particles.forEach(p => {
-    p.angle += p.speed;
-    const x = cx + Math.cos(p.angle) * p.orbitR;
-    const y = cy + Math.sin(p.angle) * p.orbitR * 0.38;
-    p.trail.push({x, y});
-    if(p.trail.length > p.trailMax) p.trail.shift();
-    p.x = x; p.y = y;
-
-    // draw trail
-    for(let i = 1; i < p.trail.length; i++){
-      const a = i / p.trail.length;
-      ctx.save();
-      ctx.globalAlpha = a * 0.45;
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth   = p.size * a * 0.7;
-      ctx.beginPath();
-      ctx.moveTo(p.trail[i-1].x, p.trail[i-1].y);
-      ctx.lineTo(p.trail[i].x,   p.trail[i].y);
-      ctx.stroke();
-      ctx.restore();
-    }
-    // draw dot
-    ctx.save();
-    ctx.globalAlpha = 0.85;
-    ctx.fillStyle   = p.color;
-    ctx.beginPath();
-    ctx.arc(x, y, p.size, 0, Math.PI*2);
-    ctx.fill();
-    ctx.restore();
-  });
-}
-
-function drawMoons(){
-  hoveredMoon = null;
-  moons.forEach(m => {
-    m.angle  += m.angSpeed;
-    m.pulseT += 0.035;
-    m.x = cx + Math.cos(m.angle) * m.orbitR;
-    m.y = cy + Math.sin(m.angle) * m.orbitR * 0.38;
-
-    // hover check
-    const dx = mouse.x - m.x, dy = mouse.y - m.y;
-    m.hovered = (Math.sqrt(dx*dx + dy*dy) < m.size * 2.2);
-    if(m.hovered) hoveredMoon = m;
-
-    const pulse = 0.87 + 0.13 * Math.sin(m.pulseT);
-    const r     = m.size * pulse * (m.hovered ? 1.25 : 1);
-
-    // glow
-    ctx.save();
-    ctx.shadowBlur  = m.hovered ? 32 : 16;
-    ctx.shadowColor = m.color;
-    ctx.globalAlpha = 0.88;
-    ctx.fillStyle   = m.color;
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, r, 0, Math.PI*2);
-    ctx.fill();
-    ctx.restore();
-
-    // inner dark core
-    ctx.save();
-    ctx.fillStyle = '#0d1117';
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, r * 0.48, 0, Math.PI*2);
-    ctx.fill();
-    ctx.restore();
-
-    // saturn ring for starred repos
-    if(m.repo.stars >= 3){
-      ctx.save();
-      ctx.globalAlpha = 0.35;
-      ctx.strokeStyle = m.color;
-      ctx.lineWidth   = 1;
-      ctx.beginPath();
-      ctx.ellipse(m.x, m.y, r * 1.8, r * 0.45, 0, 0, Math.PI*2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // repo name when hovered
-    if(m.hovered){
-      ctx.save();
-      ctx.fillStyle = '#e6edf3';
-      ctx.font = '700 11px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(m.repo.name, m.x, m.y - r - 10);
-      ctx.restore();
-    }
-  });
-}
-
-function drawSun(){
-  const t = frame * 0.012;
-  const r = Math.min(W, H) * 0.054;
-
-  // outer corona pulses
-  for(let i = 3; i > 0; i--){
-    ctx.save();
-    ctx.globalAlpha = 0.025 * i;
-    ctx.strokeStyle = '#d29922';
-    ctx.lineWidth   = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * (1 + i * 0.45) + Math.sin(t + i) * 4, 0, Math.PI*2);
-    ctx.stroke();
-    ctx.restore();
   }
-
-  // soft glow halo
-  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.6);
-  grad.addColorStop(0, 'rgba(210,153,34,0.22)');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.save();
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 1.6, 0, Math.PI*2);
-  ctx.fill();
-  ctx.restore();
-
-  // main body
-  ctx.save();
-  ctx.shadowBlur  = 28;
-  ctx.shadowColor = '#d29922';
-  ctx.fillStyle   = '#d29922';
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI*2);
-  ctx.fill();
-  ctx.restore();
-
-  // dark core
-  ctx.save();
-  ctx.fillStyle = '#633806';
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.52, 0, Math.PI*2);
-  ctx.fill();
-  ctx.restore();
-
-  // name label
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#d29922';
-  ctx.font = '700 10px monospace';
-  ctx.fillText('PRASANTH', cx, cy + 3);
-  ctx.fillStyle = '#854F0B';
-  ctx.font = '400 8px monospace';
-  ctx.fillText('Kumar Sahu', cx, cy + 14);
-  ctx.restore();
+  raindrops = raindrops.filter(r=>r.y<H+20);
 }
 
-function drawTooltip(){
-  const tt = document.getElementById('tooltip');
-  if(hoveredMoon){
-    const m = hoveredMoon;
-    tt.style.display = 'block';
-    tt.style.left    = (m.x + m.size + 16) + 'px';
-    tt.style.top     = (m.y - 20) + 'px';
-    const stars = '★'.repeat(Math.min(m.repo.stars, 5)) + (m.repo.stars > 5 ? '+' : '');
-    tt.innerHTML =
-      `<span style="color:${m.color};font-weight:700;font-size:12px">${m.repo.name}</span><br>` +
-      `<span style="color:#8b949e">language  </span><span style="color:#e6edf3">${m.repo.language || '—'}</span><br>` +
-      `<span style="color:#8b949e">stars     </span><span style="color:#d29922">${stars} ${m.repo.stars}</span><br>` +
-      `<span style="color:#8b949e">commits   </span><span style="color:#3fb950">${m.repo.commits} particles</span><br>` +
-      (m.repo.description ? `<span style="color:#8b949e;font-size:10px">${m.repo.description.slice(0,42)}…</span>` : '');
+// ── draw background ───────────────────────────────────────────────────────────
+function drawBg(){
+  const sky = getSkyColors();
+  const grad = bgCtx.createLinearGradient(0,0,0,H*0.75);
+  grad.addColorStop(0, sky.top);
+  grad.addColorStop(1, sky.bot);
+  bgCtx.fillStyle = grad;
+  bgCtx.fillRect(0,0,W,H);
+
+  // ground
+  const gGrad = bgCtx.createLinearGradient(0,H*0.85,0,H);
+  gGrad.addColorStop(0,'#0d1117');
+  gGrad.addColorStop(1,'#090d13');
+  bgCtx.fillStyle=gGrad;
+  bgCtx.fillRect(0,H-36,W,36); // leave room for ticker
+
+  // road line
+  bgCtx.save();
+  bgCtx.globalAlpha=0.15;
+  bgCtx.strokeStyle='#58a6ff';
+  bgCtx.lineWidth=1;
+  bgCtx.setLineDash([20,15]);
+  bgCtx.beginPath();
+  bgCtx.moveTo(0,H-36-18);
+  bgCtx.lineTo(W,H-36-18);
+  bgCtx.stroke();
+  bgCtx.restore();
+}
+
+function drawStars(){
+  stars_bg.forEach(s=>{
+    s.t+=s.sp;
+    bgCtx.save();
+    bgCtx.globalAlpha=s.a*(0.4+0.6*Math.sin(s.t));
+    bgCtx.fillStyle='#ffffff';
+    bgCtx.beginPath();bgCtx.arc(s.x,s.y,s.r,0,Math.PI*2);bgCtx.fill();
+    bgCtx.restore();
+  });
+}
+
+function drawClouds(){
+  clouds.forEach(c=>{
+    c.x+=c.speed;
+    if(c.x>W+c.w) c.x=-c.w;
+    bgCtx.save();
+    bgCtx.globalAlpha=c.alpha;
+    bgCtx.fillStyle = weatherState==='storm'?'#1a1a2e':weatherState==='rain'?'#1c2128':'#1e2433';
+    bgCtx.beginPath();
+    bgCtx.ellipse(c.x,c.y,c.w/2,c.h/2,0,0,Math.PI*2);
+    bgCtx.fill();
+    bgCtx.restore();
+  });
+}
+
+function drawRain(){
+  if(weatherState!=='rain'&&weatherState!=='storm') return;
+  spawnRain();
+  fxCtx.clearRect(0,0,W,H);
+  raindrops.forEach(r=>{
+    r.y+=r.speed;
+    fxCtx.save();
+    fxCtx.globalAlpha=r.alpha;
+    fxCtx.strokeStyle='#58a6ff';
+    fxCtx.lineWidth=0.6;
+    fxCtx.beginPath();
+    fxCtx.moveTo(r.x,r.y);
+    fxCtx.lineTo(r.x-1,r.y+r.len);
+    fxCtx.stroke();
+    fxCtx.restore();
+  });
+}
+
+// ── moon / sun ────────────────────────────────────────────────────────────────
+function drawCelestial(){
+  const h=new Date().getHours();
+  const isDay=h>=6&&h<19;
+  if(isDay&&weatherState==='sunny'){
+    // sun
+    bgCtx.save();
+    bgCtx.shadowBlur=40;bgCtx.shadowColor='#d29922';
+    bgCtx.fillStyle='#d29922';
+    bgCtx.beginPath();bgCtx.arc(W*0.82,H*0.14,22,0,Math.PI*2);bgCtx.fill();
+    bgCtx.restore();
+    bgCtx.save();bgCtx.globalAlpha=0.1;bgCtx.fillStyle='#d29922';
+    bgCtx.beginPath();bgCtx.arc(W*0.82,H*0.14,40,0,Math.PI*2);bgCtx.fill();
+    bgCtx.restore();
   } else {
-    tt.style.display = 'none';
+    // moon
+    bgCtx.save();
+    bgCtx.shadowBlur=20;bgCtx.shadowColor='rgba(200,210,230,0.4)';
+    bgCtx.fillStyle='#c8d2e6';
+    bgCtx.beginPath();bgCtx.arc(W*0.82,H*0.12,14,0,Math.PI*2);bgCtx.fill();
+    bgCtx.fillStyle=getSkyColors().top;
+    bgCtx.beginPath();bgCtx.arc(W*0.82+8,H*0.12-4,11,0,Math.PI*2);bgCtx.fill();
+    bgCtx.restore();
   }
 }
 
+// ── city buildings ────────────────────────────────────────────────────────────
+function drawCity(){
+  cityCtx.clearRect(0,0,W,H);
+
+  buildings.forEach(b=>{
+    b.pulseT+=0.03;
+    const glow = b.recent ? 0.4+0.1*Math.sin(b.pulseT) : 0;
+
+    // building body
+    cityCtx.save();
+    if(glow>0){cityCtx.shadowBlur=12;cityCtx.shadowColor=b.color;}
+    cityCtx.fillStyle='#0d1117';
+    cityCtx.fillRect(b.x, b.y, b.w, b.h);
+    // accent edge — language colour
+    cityCtx.fillStyle=b.color;
+    cityCtx.globalAlpha=0.25+glow;
+    cityCtx.fillRect(b.x, b.y, 2, b.h);            // left edge
+    cityCtx.fillRect(b.x, b.y, b.w, 2);            // top edge
+    cityCtx.restore();
+
+    // outline
+    cityCtx.save();
+    cityCtx.strokeStyle=b.color;
+    cityCtx.globalAlpha=0.18+glow*0.5;
+    cityCtx.lineWidth=0.5;
+    cityCtx.strokeRect(b.x, b.y, b.w, b.h);
+    cityCtx.restore();
+
+    // windows
+    const wPadX=5, wPadY=8;
+    const cellW=(b.w-wPadX*2)/b.wCols;
+    const cellH=(b.h-wPadY*2)/b.wRows;
+    b.windows.forEach(win=>{
+      win.flickerT+=win.flickerRate;
+      // small chance to toggle lit state
+      if(Math.random()<0.0003) win.lit=!win.lit;
+      const wx=b.x+wPadX+win.c*cellW+cellW*0.15;
+      const wy=b.y+wPadY+win.r*cellH+cellH*0.15;
+      const ww=cellW*0.6, wh=cellH*0.55;
+      if(win.lit){
+        cityCtx.save();
+        const bright=0.55+0.15*Math.sin(win.flickerT);
+        cityCtx.globalAlpha=bright;
+        cityCtx.fillStyle=b.recent?b.color:'#d4a843';
+        cityCtx.shadowBlur=4;cityCtx.shadowColor=b.recent?b.color:'#d4a843';
+        cityCtx.fillRect(wx, wy, ww, wh);
+        cityCtx.restore();
+      } else {
+        cityCtx.save();
+        cityCtx.globalAlpha=0.05;
+        cityCtx.fillStyle='#1c2128';
+        cityCtx.fillRect(wx, wy, ww, wh);
+        cityCtx.restore();
+      }
+    });
+
+    // antenna for starred repos
+    if(b.antennaH>0){
+      const ax=b.x+b.w/2;
+      cityCtx.save();
+      cityCtx.strokeStyle=b.color;
+      cityCtx.globalAlpha=0.6;
+      cityCtx.lineWidth=1.5;
+      cityCtx.beginPath();
+      cityCtx.moveTo(ax,b.y);cityCtx.lineTo(ax,b.y-b.antennaH);
+      cityCtx.stroke();
+      // blinking tip
+      const blink=Math.sin(frame*0.06)>0;
+      if(blink){
+        cityCtx.fillStyle=b.color;
+        cityCtx.shadowBlur=8;cityCtx.shadowColor=b.color;
+        cityCtx.beginPath();
+        cityCtx.arc(ax,b.y-b.antennaH,2.5,0,Math.PI*2);
+        cityCtx.fill();
+      }
+      cityCtx.restore();
+    }
+
+    // repo name below building
+    cityCtx.save();
+    cityCtx.fillStyle=b.recent?b.color:'#30363d';
+    cityCtx.globalAlpha=0.8;
+    cityCtx.font=`${b.recent?'700':'400'} 8px monospace`;
+    cityCtx.textAlign='center';
+    const label=b.repo.name.length>12?b.repo.name.slice(0,11)+'…':b.repo.name;
+    cityCtx.fillText(label, b.x+b.w/2, b.y+b.h+12);
+    cityCtx.restore();
+  });
+}
+
+// ── train ─────────────────────────────────────────────────────────────────────
+function drawTrain(){
+  if(!trainMsg) return;
+  trainX += 1.4;
+  if(trainX > W+400) trainX = -400;
+
+  const ty=H-36-13;
+  const trainW=200+trainMsg.length*5.5;
+  const trainH=16;
+
+  cityCtx.save();
+  // body
+  cityCtx.fillStyle='#0d1117';
+  cityCtx.strokeStyle='#58a6ff';
+  cityCtx.lineWidth=1;
+  cityCtx.beginPath();
+  cityCtx.roundRect(trainX, ty-trainH, trainW, trainH, 3);
+  cityCtx.fill();
+  cityCtx.stroke();
+  // windows
+  [trainX+8, trainX+22, trainX+36].forEach(wx=>{
+    cityCtx.fillStyle='#58a6ff';
+    cityCtx.globalAlpha=0.4;
+    cityCtx.fillRect(wx, ty-trainH+4, 10, 7);
+  });
+  // message
+  cityCtx.globalAlpha=1;
+  cityCtx.fillStyle='#58a6ff';
+  cityCtx.font='700 8px monospace';
+  cityCtx.textAlign='left';
+  cityCtx.fillText('> '+trainMsg.slice(0,42), trainX+50, ty-5);
+  // wheels
+  cityCtx.globalAlpha=0.5;
+  cityCtx.fillStyle='#30363d';
+  [trainX+12, trainX+trainW-20].forEach(wx=>{
+    cityCtx.beginPath();
+    cityCtx.arc(wx, ty, 4, 0, Math.PI*2);
+    cityCtx.fill();
+  });
+  cityCtx.restore();
+}
+
+// ── hover tooltip ─────────────────────────────────────────────────────────────
+fxC.addEventListener('mousemove', e=>{
+  mouse.x=e.clientX; mouse.y=e.clientY;
+  const tt=document.getElementById('tooltip');
+  let hit=null;
+  buildings.forEach(b=>{
+    if(mouse.x>=b.x&&mouse.x<=b.x+b.w&&mouse.y>=b.y&&mouse.y<=b.y+b.h) hit=b;
+  });
+  if(hit){
+    tt.style.display='block';
+    tt.style.left=(mouse.x+16)+'px';
+    tt.style.top=(mouse.y-20)+'px';
+    const stars='★'.repeat(Math.min(hit.repo.stargazers_count,5));
+    const pushed=new Date(hit.repo.pushed_at).toISOString().slice(0,10);
+    tt.innerHTML=
+      `<span style="color:${hit.color};font-weight:700">${hit.repo.name}</span><br>`+
+      `<span style="color:#8b949e">language &nbsp;</span><span style="color:#e6edf3">${hit.repo.language||'—'}</span><br>`+
+      `<span style="color:#8b949e">stars &nbsp;&nbsp;&nbsp;&nbsp;</span><span style="color:#d29922">${stars} ${hit.repo.stargazers_count}</span><br>`+
+      `<span style="color:#8b949e">last push &nbsp;</span><span style="color:#e6edf3">${pushed}</span><br>`+
+      `<span style="color:#8b949e">building H &nbsp;</span><span style="color:#e6edf3">${Math.round(hit.h)}px (size: ${hit.repo.size||0}kb)</span>`;
+  } else {
+    tt.style.display='none';
+  }
+});
+fxC.addEventListener('mouseleave',()=>{ document.getElementById('tooltip').style.display='none'; });
+
+// ── clock ──────────────────────────────────────────────────────────────────────
 function updateClock(){
-  const now = new Date();
-  document.getElementById('live-time').textContent =
-    now.toISOString().replace('T',' ').slice(0,19) + ' UTC';
+  const n=new Date();
+  document.getElementById('city-time').textContent=
+    n.toISOString().replace('T',' ').slice(0,19)+' UTC';
 }
 
-// ── main loop ──────────────────────────────────────────────────────────────
+// ── main loop ─────────────────────────────────────────────────────────────────
 function loop(){
-  ctx.clearRect(0, 0, W, H);
-
-  // deep space background
-  ctx.fillStyle = '#000005';
-  ctx.fillRect(0, 0, W, H);
-
-  drawBgStars();
-
-  if(loaded){
-    drawOrbits();
-    drawParticles();
-    drawMoons();
-  } else {
-    // loading text
-    ctx.save();
-    ctx.fillStyle   = '#21262d';
-    ctx.font        = '13px monospace';
-    ctx.textAlign   = 'center';
-    ctx.fillText('fetching github data...', cx, cy + Math.min(W,H)*0.12);
-    ctx.restore();
-  }
-
-  drawSun();
-  drawTooltip();
-
+  bgCtx.clearRect(0,0,W,H);
+  drawBg();
+  drawStars();
+  drawCelestial();
+  drawClouds();
+  if(cityBuilt){ drawCity(); drawTrain(); }
+  drawRain();
   frame++;
   requestAnimationFrame(loop);
 }
 
+resize();
+fetchData();
+setInterval(fetchData, 60000);
 setInterval(updateClock, 1000);
 updateClock();
-fetchData();
 loop();
 </script>
 </body>
